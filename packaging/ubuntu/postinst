@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] || exit 0
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload
+    systemctl start rd-web-renew.timer
+fi
+if [ -f /etc/rd-web/settings.json ]; then
+    /usr/sbin/rd-web upgrade
+    exit 0
+fi
+sid=$(loginctl show-seat seat0 -p ActiveSession --value 2>/dev/null || :)
+[ -n "$sid" ] || exit 0
+uid=$(loginctl show-session "$sid" -p User --value 2>/dev/null || :)
+case "$uid" in ''|*[!0-9]*) exit 0;; esac
+[ "$uid" -ge 1000 ] || exit 0
+user=$(id -nu "$uid") || exit 0
+manager() {
+    runuser -u "$user" -- env -i PATH=/usr/bin:/bin XDG_RUNTIME_DIR="/run/user/$uid" systemctl --user "$@"
+}
+if manager is-active --quiet graphical-session.target; then
+    manager daemon-reload && manager start --no-block rd-web-setup.service || echo "Open RD Web Setup after login"
+fi

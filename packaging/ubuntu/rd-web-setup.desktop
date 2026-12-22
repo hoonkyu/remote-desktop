@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=RD Web Setup
+Exec=/usr/bin/python3 -IB /usr/lib/rd-web/setup.py
+Icon=rd-web
+Categories=Settings;
+Terminal=false

@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ]; then
+    if [ -d /run/systemd/system ]; then systemctl stop rd-web-renew.timer rd-web-renew.service; fi
+    /usr/sbin/rd-web disable
+fi

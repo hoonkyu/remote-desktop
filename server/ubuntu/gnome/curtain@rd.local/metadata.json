@@ -1,0 +1,7 @@
+{
+  "name": "Remote Desktop · On-site Protection",
+  "uuid": "curtain@rd.local",
+  "description": "Keeps a visible, timed privacy notice on the local GNOME display during approved sharing.",
+  "session-modes": ["user", "unlock-dialog"],
+  "shell-version": ["46"]
+}

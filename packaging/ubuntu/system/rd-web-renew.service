@@ -1,0 +1,13 @@
+[Unit]
+Description=Renew the local RD Web HTTPS certificate when due
+ConditionPathExists=/etc/rd-web/settings.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/rd-web renew-if-needed
+UMask=0077
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+ProtectSystem=full
+ReadWritePaths=/etc/rd-web

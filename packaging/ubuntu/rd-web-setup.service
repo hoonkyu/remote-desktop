@@ -1,0 +1,8 @@
+[Unit]
+Description=RD Web setup for the local GNOME user
+ConditionPathExists=!/etc/rd-web/settings.json
+After=org.gnome.Shell@x11.service org.gnome.Shell@wayland.service
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/python3 -IB /usr/lib/rd-web/setup.py --auto
