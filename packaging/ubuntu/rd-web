@@ -1,0 +1,310 @@
+#!/usr/bin/python3 -I
+
+import argparse
+import fcntl
+import sys
+import json
+import os
+import pwd
+import re
+import socket
+import subprocess
+import tempfile
+from pathlib import Path
+
+app = Path(__file__).resolve().parents[1] / "lib/rd-web"
+sys.path.insert(0, str(app / "tray"))
+from network import available
+
+sys.path.insert(0, str(app))
+from certificates import issue
+
+conf = Path("/etc/rd-web/settings.json")
+display_policy = Path("/etc/sudoers.d/rd-web-display")
+policy = Path("/etc/sudoers.d/rd-web-gate")
+os.environ["PATH"] = "/usr/sbin:/usr/bin:/sbin:/bin"
+
+def account(name):
+    entry = pwd.getpwnam(name)
+    if entry.pw_uid < 1000 or not re.fullmatch("[a-z_][a-z0-9_-]*", name):
+        raise ValueError("Expected a regular Ubuntu desktop username")
+    return entry
+
+def as_user(entry, action):
+    runtime = Path("/run/user") / str(entry.pw_uid)
+    cmd = [
+        "runuser",
+        "-u",
+        entry.pw_name,
+        "--",
+        "env",
+        "-i",
+        "PATH=/usr/bin:/bin",
+        "HOME=" + entry.pw_dir,
+        "USER=" + entry.pw_name,
+        "XDG_RUNTIME_DIR=" + str(runtime),
+    ]
+    if (runtime / "bus").exists():
+        cmd.append("DBUS_SESSION_BUS_ADDRESS=unix:path=" + str(runtime / "bus"))
+    else:
+        cmd.extend(["dbus-run-session", "--"])
+    subprocess.run(
+        cmd + ["/usr/bin/python3", "-IB", str(app / "user_setup.py"), action],
+        cwd="/",
+        check=True,
+    )
+
+def write(path, data, mode):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False, mode="w") as temp:
+        temp.write(data)
+    file = Path(temp.name)
+    try:
+        file.chmod(mode)
+        if path in (policy, display_policy):
+            subprocess.run(["visudo", "-cf", str(file)], check=True)
+        file.replace(path)
+    finally:
+        file.unlink(missing_ok=True)
+
+def remove_cert():
+    for file in ("server.key", "server.crt", "ca.key", "ca.crt"):
+        (conf.parent / file).unlink(missing_ok=True)
+
+def selected(addresses):
+    result = list(dict.fromkeys(addresses or ["127.0.0.1"]))
+    if not set(result) <= available().keys():
+        raise ValueError("Select assigned private IPv4 addresses")
+    return result
+
+def issue_certificate(entry, settings, *, force=True):
+    changed = issue(
+        conf.parent,
+        entry.pw_uid,
+        settings["addresses"],
+        force=force,
+        enrolled=settings.get("local_ca", False),
+    )
+    if not changed and settings.get("local_ca"):
+        return
+    settings["local_ca"] = True
+    settings["auth"] = "pam"
+    settings.pop("allowed_users", None)
+    settings.pop("tagged_devices", None)
+    settings.pop("https_port", None)
+    write(conf, json.dumps(settings, indent=2) + "\n", 0o644)
+    subprocess.run(
+        [
+            "openssl",
+            "x509",
+            "-in",
+            str(conf.parent / "ca.crt"),
+            "-noout",
+            "-fingerprint",
+            "-sha256",
+        ],
+        check=True,
+    )
+
+def authorize_display(entry):
+    helper = app / "display.py"
+    subprocess.run(
+        ["/usr/bin/python3", "-I", str(helper)], input=b"", check=True, timeout=4
+    )
+    write(
+        display_policy,
+        f"{entry.pw_name} ALL=(root) NOPASSWD: /usr/bin/python3 -I {helper}\n",
+        0o440,
+    )
+
+def disable(entry):
+    display_policy.unlink(missing_ok=True)
+    policy.unlink(missing_ok=True)
+    as_user(entry, "disable")
+    remove_cert()
+    conf.unlink(missing_ok=True)
+    if not any(conf.parent.iterdir()):
+        conf.parent.rmdir()
+
+def enable(entry, args):
+    if conf.exists() or policy.exists() or display_policy.exists():
+        raise RuntimeError("Already configured. Disable first.")
+    as_user(entry, "check")
+    addresses = selected(args.address)
+    if not 1024 <= args.port <= 65535:
+        raise ValueError("Invalid HTTPS port")
+    settings = {
+        "owner": entry.pw_name,
+        "uid": entry.pw_uid,
+        "addresses": addresses,
+        "port": args.port,
+        "protection": args.protection,
+        "locked_desktop": args.allow_locked_desktop,
+    }
+    conf.parent.mkdir(exist_ok=True, mode=0o755)
+    try:
+        issue_certificate(entry, settings)
+        if args.protection:
+            subprocess.run(
+                ["/usr/bin/python3", "-I", str(app / "gate.py")],
+                input=b"",
+                check=True,
+                timeout=5,
+            )
+            write(
+                policy,
+                f"{entry.pw_name} ALL=(root) NOPASSWD: /usr/bin/python3 -I {app}/gate.py\n",
+                0o440,
+            )
+        as_user(entry, "enable" if args.allow_locked_desktop else "enable-unlocked")
+    except BaseException:
+        disable(entry)
+        raise
+    for addr in addresses:
+        print(f"https://{addr}:{args.port}/")
+    print("Sign out and back in to load GNOME extensions.")
+
+def configure(entry, settings, port=None, addresses=None, rules=None):
+    changed = False
+    target = conf.with_name("policy.json")
+    if rules is not None:
+        import access_policy
+
+        checks = access_policy.validate(json.loads(rules))
+        if checks["protectedOnly"] and settings.get("protection") is False:
+            raise ValueError("Protection is disabled")
+        if checks["clientCertificate"]:
+            import ssl
+
+            authority = conf.with_name("client-ca.crt")
+            if (
+                authority.samefile(conf.with_name("ca.crt"))
+                or authority.read_bytes() == conf.with_name("ca.crt").read_bytes()
+            ):
+                raise ValueError("Use a separate client CA")
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            ctx.load_verify_locations(cadata=authority.read_text())
+            if not ctx.get_ca_certs():
+                raise ValueError("Invalid client CA")
+        changed = checks != access_policy.load(target)
+    updated = settings.copy()
+    if port is not None and port != settings["port"]:
+        if not 1024 <= port <= 65535:
+            raise ValueError("Invalid HTTPS port")
+        with socket.socket() as probe:
+            probe.bind(("0.0.0.0", port))
+        updated["port"] = port
+    if addresses is not None and set(addresses) != set(settings["addresses"]):
+        if not addresses:
+            raise ValueError("Select at least one address")
+        updated["addresses"] = selected(addresses)
+        issue_certificate(entry, updated)
+    elif updated != settings:
+        write(conf, json.dumps(updated, indent=2) + "\n", 0o644)
+    elif not changed:
+        return
+    if changed:
+        write(target, json.dumps(checks, indent=2) + "\n", 0o644)
+    as_user(entry, "upgrade")
+
+def main():
+    parser = argparse.ArgumentParser(description="Enroll and manage RD Web for one Ubuntu desktop user.")
+    sub = parser.add_subparsers(dest="action", required=True)
+    p = sub.add_parser("enable")
+    p.add_argument("--user", default=os.environ.get("SUDO_USER"))
+    p.add_argument(
+        "--protection",
+        action="store_true",
+        help="Authorize the local input helper for protected sessions",
+    )
+    p.add_argument("--port", type=int, default=24804)
+    p.add_argument(
+        "--address",
+        action="append",
+        help="Local private IPv4, repeatable. Default localhost",
+    )
+    p.add_argument(
+        "--allow-locked-desktop",
+        action="store_true",
+        help="Allow remote screen sharing on the GNOME lock screen for this account",
+    )
+    for name in (
+        "disable",
+        "upgrade",
+        "renew-if-needed",
+        "status",
+        "dynamic-display",
+        "disable-dynamic-display",
+    ):
+        sub.add_parser(name)
+    sub.add_parser("https", help="Renew HTTPS certificate")
+    sub.add_parser("network").add_argument("--address", action="append", required=True)
+    sub.add_parser("port").add_argument("--port", type=int, required=True)
+    change = sub.add_parser("configure", help="Apply listener settings together")
+    change.add_argument("--port", type=int)
+    change.add_argument("--policy-json")
+    change.add_argument("--address", action="append")
+    args = parser.parse_args()
+    if args.action == "status":
+        print(conf.read_text() if conf.exists() else "Not enrolled")
+        return
+    if os.getuid() != 0:
+        parser.error("Run via sudo")
+    lock = os.open("/run/rd-web-maintenance.lock", os.O_CREAT | os.O_RDWR, 0o600)
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    if args.action == "enable":
+        if not args.user:
+            parser.error("Specify --user")
+        enable(account(args.user), args)
+    elif conf.exists():
+        settings = json.loads(conf.read_text())
+        try:
+            entry = account(settings["owner"])
+        except KeyError:
+            entry = None
+        if args.action == "renew-if-needed":
+            if entry and entry.pw_uid == settings["uid"] and settings.get("local_ca"):
+                issue_certificate(entry, settings, force=False)
+            return
+        if not entry or entry.pw_uid != settings["uid"]:
+            display_policy.unlink(missing_ok=True)
+            policy.unlink(missing_ok=True)
+            remove_cert()
+            conf.unlink()
+        elif args.action in ("port", "network", "configure"):
+            configure(
+                entry,
+                settings,
+                getattr(args, "port", None),
+                getattr(args, "address", None),
+                getattr(args, "policy_json", None),
+            )
+        elif args.action == "https":
+            issue_certificate(entry, settings)
+        elif args.action == "dynamic-display":
+            authorize_display(entry)
+        elif args.action == "disable-dynamic-display":
+            display_policy.unlink(missing_ok=True)
+        elif args.action == "disable":
+            disable(entry)
+        else:
+            if settings.get("auth") != "pam":
+                settings["addresses"] = ["127.0.0.1"]
+                settings["port"] = settings.get("https_port") or settings["port"]
+                issue_certificate(entry, settings)
+                print(
+                    "Select private addresses in RD Web settings to allow remote logins."
+                )
+            else:
+                issue_certificate(entry, settings, force=False)
+            as_user(entry, "package-upgrade")
+    elif args.action in (
+        "https",
+        "dynamic-display",
+        "network",
+        "port",
+        "configure",
+    ):
+        parser.error("Enable RD Web first")
+
+if __name__ == "__main__":
+    main()

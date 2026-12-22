@@ -1,0 +1,11 @@
+Package: rd-web
+Version: 0.86.1-1
+Section: net
+Priority: optional
+Architecture: amd64
+Maintainer: hoonkyu <7877137+hoonkyu@users.noreply.github.com>
+Depends: python3 (>= 3.12), python3 (<< 3.13), python3-pil, python3-cryptography (>= 40), libxfixes3, libxcb1, libxcb-shm0, libxcb-damage0, libxrandr2, libx11-6, libxtst6, python3-gi, python3-dbus, gir1.2-gstreamer-1.0, gstreamer1.0-pipewire, gstreamer1.0-plugins-good, gstreamer1.0-plugins-base, gir1.2-gtk-3.0, pkexec, gnome-shell (>= 46), gnome-shell (<< 47), python3-pam, iproute2, sudo, libglib2.0-bin, dbus-user-session, systemd, util-linux, gstreamer1.0-tools, pipewire-bin, pipewire-pulse, wireplumber, openssl, gstreamer1.0-plugins-bad, gstreamer1.0-nice, gir1.2-gst-plugins-bad-1.0, gir1.2-gst-plugins-base-1.0
+Recommends: gstreamer1.0-vaapi, gstreamer1.0-plugins-ugly
+Description: Browser viewer for GNOME X11 and Wayland desktops over HTTPS
+ Ubuntu 24.04 preview. A local administrator must enroll a user.
+ Optional privacy mode requires a local F12 keyboard and pointer.

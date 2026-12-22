@@ -1,0 +1,14 @@
+[Unit]
+Description=RD Web tray controls
+PartOf=graphical-session.target
+After=org.gnome.Shell@x11.service org.gnome.Shell@wayland.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -IB /usr/lib/rd-web/tray/app.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+
+[Install]
+WantedBy=graphical-session.target

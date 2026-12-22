@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+if [ "$1" = upgrade ] && [ -e /etc/rd-web/settings.json ]; then
+    /usr/bin/python3 -I - <<'PY'
+import json
+import os
+import stat
+from pathlib import Path
+uid = json.loads(Path("/etc/rd-web/settings.json").read_text())["uid"]
+if type(uid) is not int or uid < 1000:
+    raise SystemExit("Invalid enrollment")
+os.setgroups([])
+os.setgid(65534)
+os.setuid(uid)
+status = Path(f"/run/user/{uid}/rd-web/status.json")
+if status.is_file():
+    with os.fdopen(os.open(status, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)) as f:
+        if not stat.S_ISREG(os.fstat(f.fileno()).st_mode):
+            raise SystemExit("Invalid session status")
+        data = json.loads(f.read(8192))
+    if data.get("state") in ("connecting", "normal", "protected"):
+        raise SystemExit("RD Web is in use. End the connection before updating.")
+PY
+fi

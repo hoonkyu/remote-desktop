@@ -1,0 +1,15 @@
+# Build output and downloaded vendor files (packaging/*/build.sh)
+/dist/
+
+# Local VM keys and cached downloads (server/ubuntu/.vm, used by packaging/ubuntu/build.sh)
+.vm/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Editors and OS
+.DS_Store
+.vscode/
+.idea/
+*.swp

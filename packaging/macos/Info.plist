@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleDevelopmentRegion</key><string>ko</string>
+  <key>CFBundleLocalizations</key><array><string>ko</string></array>
+  <key>CFBundleIdentifier</key><string>local.rd-web.host</string>
+  <key>CFBundleName</key><string>RD Web</string>
+  <key>CFBundleDisplayName</key><string>RD Web</string>
+  <key>CFBundleExecutable</key><string>RD Web</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSLocalNetworkUsageDescription</key><string>Sends screen video to browsers on the same network.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Saves files uploaded from the remote browser to the Downloads folder.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Sends files copied remotely to the browser.</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Sends files copied remotely to the browser.</string>
+  <key>NSRemovableVolumesUsageDescription</key><string>Sends files copied remotely to the browser.</string>
+  <key>NSNetworkVolumesUsageDescription</key><string>Sends files copied remotely to the browser.</string>
+</dict></plist>

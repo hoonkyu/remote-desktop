@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ubuntu 24.04 · Remote Desktop</title>
+  <link rel="icon" href="/icon.png" sizes="180x180" type="image/png" />
+  <link rel="icon" href="/icon.svg" sizes="any" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.png" />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="/stream.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/scene.js" defer></script>
+  <body>
+    <svg class="defs" aria-hidden="true" width="0" height="0">
+      <defs>
+        <symbol id="i-settings" viewBox="0 0 24 24">
+          <path d="M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9"/>
+          <circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/>
+        </symbol>
+        <symbol id="i-monitor" viewBox="0 0 24 24">
+          <path d="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM12 18v3M8 21h8" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24">
+          <path d="M12 2 3.5 5.5V11Q4 18 12 22Q20 18 20.5 11V5.5ZM8.5 12l2.5 2.5 5-5" />
+        </symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24">
+          <path
+            d="M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 15v2"
+          />
+        </symbol>
+        <symbol id="i-help" viewBox="0 0 24 24">
+          <path
+            d="M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9 9a3 3 0 1 1 5 2.3q-2 1.1-2 2.7M12 17h.01"
+          />
+        </symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+        <symbol id="i-clipboard" viewBox="0 0 24 24">
+          <path
+            d="M9 5H6a2 2 0 0 0-2 2v13q0 2 2 2h12q2 0 2-2V7q0-2-2-2h-3M9 3h6v4H9ZM9 12h6M9 16h4"
+          />
+        </symbol>
+        <symbol id="i-sound" viewBox="0 0 24 24">
+          <path d="M11 4 5 9H2v6h3l6 5ZM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14" />
+        </symbol>
+        <symbol id="i-mute" viewBox="0 0 24 24">
+          <path d="M11 4 5 9H2v6h3l6 5ZM16 10l5 5M16 15l5-5" />
+        </symbol>
+        <symbol id="i-mic" viewBox="0 0 24 24">
+          <path d="M9 5a3 3 0 1 1 6 0v6a3 3 0 1 1-6 0ZM5 10v1a7 7 0 1 0 14 0v-1M12 18v4M9 22h6" />
+        </symbol>
+        <symbol id="i-off" viewBox="0 0 24 24">
+          <path
+            d="M9 5a3 3 0 1 1 6 0v5M9 9v2a3 3 0 0 0 4.9 2.3M5 10v1a7 7 0 0 0 11.9 5M19 12v-2M12 18v4M9 22h6M2 2l20 20"
+          />
+        </symbol>
+        <symbol id="i-key" viewBox="0 0 24 24">
+          <path
+            d="M5 6h14q3 0 3 3v7q0 3-3 3H5q-3 0-3-3V9q0-3 3-3ZM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 15h8"
+          />
+        </symbol>
+        <symbol id="i-reduce" viewBox="0 0 24 24"><path d="M21 3l-7 7m0-6v6h6M3 21l7-7m0 6v-6H4"/></symbol>
+        <symbol id="i-max" viewBox="0 0 24 24"><path d="M4 14v6h6m4-16h6v6M4 20 20 4" /></symbol>
+        <symbol id="i-full" viewBox="0 0 24 24">
+          <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+        </symbol>
+        <symbol id="i-more" viewBox="0 0 24 24"><path d="M5 12h.5M12 12h.5M19 12h.5" /></symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="brand">
+        <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+          <rect x="1" y="3" width="26" height="21" rx="5" fill="#9889ff" />
+          <rect x="7" y="9" width="26" height="21" rx="5" fill="#5b46e5" />
+          <path
+            d="M14 24 25 14m-8 0h8v8"
+            fill="none"
+            stroke="white"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          /></svg
+        ><strong>RD Web</strong><span>Remote Desktop</span>
+      </div>
+      <button id="beforeSettings" aria-controls="settings" aria-expanded="false">
+        <svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg>Settings
+      </button>
+      <button id="help" popovertarget="guide" aria-haspopup="dialog">
+        <svg class="icon" aria-hidden="true"><use href="#i-help" /></svg><span>Connection guide</span>
+      </button>
+      <div class="host">
+        <svg class="icon" aria-hidden="true"><use href="#i-monitor" /></svg
+        ><strong>Remote PC</strong>
+      </div>
+      <span id="badge" role="status">Waiting</span>
+      <div id="tools" hidden>
+        <button
+          id="view"
+          title="Client settings"
+          aria-label="Client settings"
+          aria-expanded="false"
+          aria-controls="settings"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg
+          ><span>Settings</span></button
+        ><button
+          id="clipboard"
+          title="Clipboard"
+          aria-label="Clipboard"
+          aria-controls="transfer"
+          aria-expanded="false"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#i-clipboard" /></svg
+          ><span>Clipboard</span></button
+        ><i></i
+        ><button id="sound" aria-label="Sound off" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-mute" /></svg
+          ><span>Sound off</span></button
+        ><button id="mic" aria-label="Mic off" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-off" /></svg
+          ><span>Mic off</span></button
+        ><i></i>
+        <button
+          id="more"
+          title="More tools"
+          aria-label="More tools"
+          aria-expanded="false"
+          aria-controls="extra"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#i-more" /></svg><span>More tools</span>
+        </button>
+        <div id="extra">
+          <button id="sendEscape" aria-label="Send Esc to remote PC" hidden>Esc<span> key</span></button>
+          <button id="super" aria-label="Super key">
+            <svg class="icon" aria-hidden="true"><use href="#i-key" /></svg
+            ><span>Super key</span></button
+          ><button id="switch" aria-label="Switch to protected mode">
+            <svg class="icon" aria-hidden="true"><use href="#i-shield" /></svg
+            ><span>Protected mode</span></button
+          ><button id="max" aria-label="Maximize">
+            <svg class="icon" aria-hidden="true"><use href="#i-max" /></svg
+            ><span>Maximize</span></button
+          ><button id="full" aria-label="Full screen">
+            <svg class="icon" aria-hidden="true"><use href="#i-full" /></svg><span>Full screen</span>
+          </button>
+        </div>
+        <i></i
+        ><button id="end" title="Lock and disconnect" aria-label="Lock and disconnect">
+          <svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg><span>Lock &amp; exit</span>
+        </button>
+        <button id="fold" aria-label="Hide toolbar" title="Hide toolbar" hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg>
+        </button>
+      </div>
+    </header>
+    <dialog popover id="guide" aria-labelledby="guideTitle">
+      <div>
+        <strong id="guideTitle">Connection guide</strong
+        ><button id="closeGuide" popovertarget="guide" popovertargetaction="hide" aria-label="Close guide">
+          <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg><span>Close guide</span>
+        </button>
+      </div>
+      <h3>Opening the toolbar</h3>
+      <p>While maximized, hold the pointer in a screen corner (top right by default) for 0.5 s, then click the folded corner. You can change the corner in Settings › General.</p>
+      <h3>Switching to another tab</h3>
+      <p>When you switch to another tab, video and sound pause while the connection and on-site protection stay active. Turn the microphone back on when you return. Closing the tab or losing the connection asks Ubuntu to lock the screen.</p>
+      <h3>Protected mode and emergency release</h3>
+      <p>You can switch from normal mode to protected mode. If the switch fails, the connection ends.</p>
+      <p>Pressing <kbd>F12</kbd> on the on-site keyboard, or losing the connection, removes the curtain and unblocks on-site input.</p>
+      <h3>Typing on the lock screen</h3>
+      <p>Click the remote screen, then type your Ubuntu password.</p>
+    </dialog>
+    <aside id="settings" aria-label="Client settings" hidden>
+      <div>
+        <strong>Client settings</strong
+        ><button id="dismiss" title="Close settings" aria-label="Close settings">
+          <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg><span>Close settings</span>
+        </button>
+      </div>
+      <nav id="categories" aria-label="Settings categories">
+        <button data-page="general">General</button>
+        <button data-page="screen">Display</button>
+        <button data-page="sharing">Clipboard</button>
+        <button data-page="audio">Audio</button>
+        <button data-page="diagnostics">Diagnostics</button>
+      </nav>
+      <section id="general">
+      <label>Maximize on connect<input id="startMax" type="checkbox"></label>
+      <label>Toolbar corner<select id="corner">
+        <option value="top-right">Top right</option><option value="top-left">Top left</option>
+        <option value="bottom-right">Bottom right</option><option value="bottom-left">Bottom left</option>
+      </select></label>
+      <small>While maximized, hold the pointer in the selected corner for 0.5 s, then click the folded corner.</small>
+      <label>Next connection mode<select id="nextMode">
+        <option value="protected">Protected mode</option><option value="normal">Normal mode</option>
+      </select></label>
+      <small>Changing the mode keeps the current connection. In normal mode, the on-site user can also see and use the screen.</small>
+      </section>
+      <section id="screen" hidden>
+      <label id="monitorRow">Monitor<select id="display"></select></label>
+      <div id="displayViews" hidden></div>
+      <label
+        >View<select id="scale">
+          <option value="fit">Fit to window</option>
+          <option value="width">Fit width</option>
+          <option value="fill">Fill · scroll</option>
+          <option value="stretch">Stretch to window</option>
+          <option value="pixel">Actual pixels 1:1</option>
+          <option value="1">Browser 100%</option>
+          <option value="1.25">125%</option>
+          <option value="1.5">150%</option>
+          <option value="2">200%</option>
+        </select></label
+      >
+      <label>Remote resolution<select id="resolution"></select></label>
+      <label id="densityRow" hidden
+        >Pixel density<select id="density">
+          <option value="device">Auto · detect Retina</option>
+          <option value="1">1× · save bandwidth</option>
+          <option value="2">2× · prefer sharpness</option>
+        </select></label
+      >
+      <small id="size"></small>
+      <div id="pixelAdvice" hidden>
+        <span id="pixelMessage"></span>
+        <button id="recommendSize" type="button" hidden></button>
+      </div>
+      <small id="hint"></small>
+
+      <label class="range"
+        >Quality<input id="quality" type="range" min="30" max="92" value="75" /><output
+          for="quality"
+          id="level"
+          >75</output
+        ></label
+      >
+      <label>Video priority<select id="videoProfile">
+        <option value="sharp">Sharpness first</option><option value="auto">Auto · frame rate based</option>
+        <option value="balanced">Balanced</option><option value="latency">Responsiveness first</option>
+        <option value="custom">Custom</option>
+      </select></label>
+      <label>Max frame rate<select id="fpsLimit">
+        <option value="15">15 fps</option><option value="30">30 fps</option>
+        <option value="45">45 fps</option><option value="60">60 fps</option>
+      </select></label>
+      <label>Bitrate<select id="bitrateMode">
+        <option value="auto">Auto · by resolution and quality</option><option value="manual">Manual</option>
+      </select></label>
+      <label id="rateRow" hidden>Target Mbps<input type="number" id="bitrate" min="1" max="100" required></label>
+      <small id="rateHint"></small>
+      <label>Auto-adjust quality<input type="checkbox" id="adaptVideo"></label>
+      <label>Keep at least 65% of target<input type="checkbox" id="keepFloor"></label>
+      <label>Sharpen still frames<input type="checkbox" id="refineStill"></label>
+      <small>Video settings apply to H.264 connections. JPEG streams use the quality slider.</small>
+      <small id="transport"></small>
+      </section>
+      <section id="sharing" hidden>
+        <small id="policyHint" hidden></small>
+        <label>Use cross-device clipboard<input id="share" type="checkbox"></label>
+        <small id="shareHint"></small>
+        <label>Text<input id="shareText" type="checkbox"></label>
+        <label>Keep basic formatting and tables<input id="rich" type="checkbox"></label>
+        <label>Images<input id="shareImages" type="checkbox"></label>
+        <label>Auto-copy new images<input id="autoImage" type="checkbox"></label>
+        <small>While this tab has focus, images newly copied on the remote PC replace this device's clipboard.</small>
+        <label>Copy and drag-and-drop files<input id="shareFiles" type="checkbox"></label>
+        <label>Use Ctrl+C/V only inside the remote PC<input id="remoteCtrl" type="checkbox"></label>
+      </section>
+      <section id="audio" hidden>
+        <label>Play remote PC sound<input id="listen" type="checkbox"></label>
+        <label>Mute on-site default output · this connection only<input id="quiet" type="checkbox"></label>
+        <small>If the output device changes, sound may play on the new device.</small>
+        <label>High quality for music · 48 kHz<input id="music" type="checkbox"></label>
+        <small>Uses twice the audio bandwidth of the default 24 kHz.</small>
+        <label>Output device<select id="outputDevice"><option value="">System default</option></select></label>
+        <label>Playback volume<input id="volume" type="range" min="0" max="100"><output id="volumeValue"></output></label>
+        <label>Send microphone · this connection only<input id="useMic" type="checkbox"></label>
+        <label>Input device<select id="inputDevice"><option value="">System default</option></select></label>
+        <label>Echo and noise suppression<input id="voiceFilter" type="checkbox"></label>
+        <small id="deviceHint">Only devices allowed by the browser are listed. Device choices apply to this tab only.</small>
+        <small>Turn the microphone on yourself after connecting. It turns off when you switch tabs or disconnect.</small>
+      </section>
+      <section id="diagnostics" hidden>
+        <strong>Connection info</strong>
+        <div id="measures">Measurement starts after connecting.</div>
+        <small id="rateLabel">Received bitrate</small>
+        <div id="rateGraph" role="img" aria-labelledby="rateLabel"></div>
+        <small>Last 60 s · frames displayed per second</small>
+        <div id="historyGraph" role="img" aria-label="Frames displayed per second"></div>
+        <label>Show stats on screen<input id="showStats" type="checkbox"></label>
+        <button type="button" id="restartVideo" disabled>Restart video</button>
+        <button id="exportStats" disabled>Save diagnostics</button>
+        <small>Screen content, input, address and account are not saved.</small>
+      </section>
+      <div id="settingsActions">
+        <button id="defaults">Defaults</button>
+        <button id="cancelSettings">Cancel</button>
+        <button id="applySettings">Apply</button>
+      </div>
+    </aside>
+    <aside id="transfer" aria-label="Clipboard" hidden>
+      <div>
+        <strong>Clipboard</strong
+        ><button id="closeTransfer" title="Close clipboard" aria-label="Close clipboard">
+          <svg class="icon" aria-hidden="true"><use href="#i-close" /></svg
+          ><span>Close clipboard</span>
+        </button>
+      </div>
+      <small id="shortcutHint"></small>
+      <small id="dropHint">Drop files on the screen to save them to the remote PC's Downloads folder.</small>
+      <button id="sharingSettings">Clipboard settings</button>
+      <details id="fileManager"><summary>File transfer options</summary>
+        <label>Chunk transfer rate<select id="transferRate"><option value="0">Unlimited</option><option value="2">2 MiB/s</option><option value="5">5 MiB/s</option><option value="10">10 MiB/s</option><option value="25">25 MiB/s</option></select></label>
+        <label>If the name exists in the save folder<select id="conflict"><option value="rename">Rename</option><option value="skip">Skip</option></select></label>
+        <small>Uploads and direct folder saves can be paused for up to 1 minute between chunks.</small>
+        <ol id="fileList"></ol>
+      </details>
+      <section id="received"></section>
+      <button id="pasteImage">Paste image from this device</button>
+      <button id="folder" hidden>Choose save folder on this device</button>
+      <textarea
+        id="plain"
+        aria-label="Text to send"
+        rows="5"
+        spellcheck="false"
+        placeholder="Paste or type text here"
+      ></textarea>
+      <div><button id="read">Copy remote clipboard</button><button id="paste">Paste to remote PC</button></div>
+      <small>Remote folders are received as .tar files. Folders containing hidden files or links are not sent.</small>
+      <small>Text 1 MiB · images 16 MiB · up to 32 files at once · file size limited by free space</small>
+    </aside>
+    <textarea
+      id="ime"
+      tabindex="-1"
+      aria-label="Remote keyboard"
+      autocapitalize="off"
+      autocomplete="off"
+      autocorrect="off"
+      spellcheck="false"
+      hidden
+    ></textarea>
+    <output id="preedit" hidden></output>
+    <button id="restore" aria-label="Show toolbar" aria-controls="tools" hidden>
+      <svg class="leaf" viewBox="3 3 42 42" aria-hidden="true">
+        <defs>
+          <linearGradient id="under" x1="1" y1="0" x2=".5" y2=".5">
+            <stop stop-color="#72777e"/><stop offset=".7" stop-color="#41464d"/>
+            <stop offset="1" stop-color="#191c20"/>
+          </linearGradient>
+          <linearGradient id="paper" x1=".5" y1=".5" x2="0" y2="1">
+            <stop stop-color="#a9aeb4"/><stop offset=".32" stop-color="#fafbfc"/>
+            <stop offset=".74" stop-color="#dfe2e5"/><stop offset="1" stop-color="#91969c"/>
+          </linearGradient>
+        </defs>
+        <path fill="url(#under)" d="M3 3H45V45Z"/>
+        <path class="curl" fill="url(#paper)" d="M3 3V45H45Z"/>
+      </svg>
+      <svg class="icon" aria-hidden="true"><use href="#i-mic" /></svg>
+    </button>
+    <main>
+      <section id="welcome">
+        <div class="scene">
+          <svg
+            class="landscape"
+            viewBox="0 0 420 520"
+            preserveAspectRatio="xMidYMid slice"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="sky" x2="0" y2="1">
+                <stop stop-color="#6454d5" />
+                <stop offset=".27" stop-color="#aa96fa" />
+                <stop offset=".49" stop-color="#ffb6c6" />
+                <stop offset=".66" stop-color="#ffdbb4" />
+              </linearGradient>
+              <radialGradient id="glow">
+                <stop stop-color="#fff7cf" />
+                <stop offset="1" stop-color="#ffc7ac" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="lake" x2=".25" y2="1">
+                <stop stop-color="#ffcbcd" />
+                <stop offset=".5" stop-color="#c697f4" />
+                <stop offset="1" stop-color="#6954c5" />
+              </linearGradient>
+              <linearGradient id="haze" x2="0" y2="1">
+                <stop stop-color="#6752cc" />
+                <stop offset="1" stop-color="#a383ed" />
+              </linearGradient>
+              <linearGradient id="front" x2=".15" y2="1">
+                <stop stop-color="#4739a1" />
+                <stop offset="1" stop-color="#19174c" />
+              </linearGradient>
+              <path
+                id="pine"
+                d="M0 0l-4 15 2-1-5 13 3-1-6 14 4-2-7 15 6-2-8 14 14-2v9h2v-9l14 2-8-15 7 3-8-16 5 3-7-16 4 3-6-14 3 2Z"
+              />
+            </defs>
+            <rect width="420" height="520" fill="url(#sky)" />
+            <g id="stars" fill="white"></g>
+            <g id="orbit">
+              <circle r="150" fill="url(#glow)" />
+              <circle id="sun" r="43" fill="#fff5d8" />
+              <path id="moon" fill="#fffbea" d="M13-30A33 33 0 1 0 31 11A28 28 0 0 1 13-30" />
+            </g>
+            <g id="clouds"></g>
+            <g id="flock" fill="none" stroke="#39326e" stroke-width="1.8" stroke-linecap="round"></g>
+            <path
+              id="ridge" fill="#c18cde"
+              d="M0 225l95 13 51-23 23 6 32 20 24 4 30 14 26-13 16-1 34-27 21-4 68-24v180H0Z"
+            />
+            <path
+              fill="url(#haze)"
+              d="M0 175l28 12 20 18 25 7 34 29 19 3 32 19 26 2 23 12 43 9 60-12 110-35v100H0Z"
+            />
+            <path id="east" fill="#8261d6" d="M420 194l-36 27-20 4-42 31-19 3-23 14-36 6-20 12-35 10h231Z" />
+            <path fill="url(#lake)" d="M0 300h420v170H0Z" />
+            <g id="reflection"></g>
+            <path
+              id="shore" fill="#5e48b8"
+              d="M0 230l60 40 46 7 27 12 42 7 36 10-211 7ZM420 262l-65 16-49 20-29 4 143 8Z"
+            />
+            <path id="bank" fill="#463699" d="M420 276l-75 29-41 6-21 9-49 7 186 10Z" />
+            <path fill="url(#front)" d="M0 277q44 5 98 46l87 13-74 10 102 19 96-16 111-30v201H0Z" />
+            <g id="pinesLeft" fill="#443598">
+              <use href="#pine" transform="translate(20 217) scale(1.15)" />
+              <use href="#pine" transform="translate(43 245) scale(.94)" />
+              <use href="#pine" transform="translate(64 275) scale(.6)" />
+              <use href="#pine" transform="translate(84 286) scale(.5)" />
+            </g>
+            <g id="pinesRight" fill="#31287d">
+              <use href="#pine" transform="translate(407 228) scale(1.7)" />
+              <use href="#pine" transform="translate(377 266) scale(1.2)" />
+              <use href="#pine" transform="translate(355 290) scale(.85)" />
+              <use href="#pine" transform="translate(334 308) scale(.63)" />
+            </g>
+            <g id="rain" stroke="#e3f5ff" stroke-linecap="round"></g>
+          </svg>
+          <button id="sceneMotion" hidden>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M4 3h3v10H4zm5 0h3v10H9z" />
+            </svg>
+          </button>
+          <div class="machine">
+            <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+              <g fill="white">
+                <circle cx="4" cy="16" r="3" />
+                <circle cx="23" cy="4.5" r="3" />
+                <circle cx="23" cy="27.5" r="3" />
+              </g>
+              <circle
+                cx="17"
+                cy="16"
+                r="9"
+                fill="none"
+                stroke="white"
+                stroke-width="4"
+                stroke-dasharray="14 4.85"
+                transform="rotate(-45 17 16)"
+              /></svg
+            >Remote PC
+          </div>
+          <div class="system">Ubuntu 24.04 <b>·</b> GNOME</div>
+        </div>
+        <form id="login" method="post">
+          <h1>Remote PC sign-in</h1>
+          <p id="loginHint"></p>
+          <label>Username<input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required /></label>
+          <label>Password<input id="password" name="password" type="password" autocomplete="current-password" required /></label>
+          <p id="loginError" role="alert"></p>
+          <button id="signIn"><span>Sign in and connect</span><svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></button>
+          <small><svg class="icon" aria-hidden="true"><use href="#i-lock" /></svg>Ubuntu is asked to lock the screen when you disconnect.</small>
+        </form>
+      </section>
+      <img id="remoteCursor" alt="" hidden draggable="false" />
+      <canvas tabindex="0" hidden aria-label="Ubuntu remote screen"></canvas>
+    </main>
+    <div id="fileProgress" hidden><span role="status"></span><button hidden id="pauseFiles">Pause</button><button id="abortFiles">Cancel</button></div>
+    <div id="statsOverlay" hidden></div>
+    <div id="linkWarning" role="alert" hidden>Checking connection · input paused.</div>
+    <span hidden id="imageToast" role="status"></span>
+    <footer>
+      <span id="notice" role="status">Only one device can connect at a time.</span>
+    </footer>
+  </body>
+</html>

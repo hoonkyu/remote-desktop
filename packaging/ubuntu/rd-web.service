@@ -1,0 +1,27 @@
+[Unit]
+Description=RD Web browser viewer over HTTPS
+Requires=rd-web-lock.service
+After=rd-web-lock.service org.gnome.Shell@x11.service org.gnome.Shell@wayland.service dbus.service
+PartOf=graphical-session.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+RuntimeDirectory=rd-web
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=restart
+WorkingDirectory=/usr/lib/rd-web
+Environment=PYTHONPATH=/usr/lib/rd-web/deps
+Environment=RD_WEB_CONFIG=/etc/rd-web/settings.json
+ExecStart=/bin/bash start-web.sh
+ExecStopPost=/usr/bin/python3 -B /usr/lib/rd-web/recover_lock.py
+ExecStopPost=-/usr/bin/python3 -B /usr/lib/rd-web/audio_stream.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+LimitCORE=0
+TimeoutStopSec=15
+KillMode=mixed
+
+[Install]
+WantedBy=default.target graphical-session.target

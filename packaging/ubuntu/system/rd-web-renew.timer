@@ -1,0 +1,7 @@
+[Unit]
+Description=Daily RD Web HTTPS certificate check
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=10min
