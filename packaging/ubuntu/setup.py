@@ -118,6 +118,19 @@ def main():
         label(
             "Also applies to this user's other GNOME sharing apps. Unlocking still requires the Ubuntu password."
         )
+        login = Gtk.CheckButton(label="Connect after a restart without logging in here")
+        login.set_sensitive(False)
+        locked.connect(
+            "toggled",
+            lambda check: (
+                login.set_sensitive(check.get_active()),
+                check.get_active() or login.set_active(False),
+            ),
+        )
+        box.add(login)
+        label(
+            "Needs lock screen sharing. Ubuntu logs this account in at boot, then RD Web locks the screen. The desktop can be seen and used on site for a few seconds before it locks, and apps may ask for the keyring password."
+        )
         label(
             "You may need to log in again after first enabling these. Do not control this PC from another remote session at the same time."
         )
@@ -129,6 +142,7 @@ def main():
             for flag, check in [
                 ("--protection", protection),
                 ("--allow-locked-desktop", locked),
+                ("--auto-login", login),
             ]
             if check.get_active()
         ]
@@ -154,7 +168,7 @@ def main():
         if result.returncode:
             show(
                 "Could not complete enrollment",
-                "Check administrator authentication, network addresses, input devices, and existing GNOME extensions, then open RD Web Setup again.",
+                "Check administrator authentication, network addresses, input devices, existing GNOME extensions, and whether another user already logs in automatically, then open RD Web Setup again.",
             )
             return
         MARK.unlink(missing_ok=True)

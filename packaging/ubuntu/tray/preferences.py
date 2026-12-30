@@ -2,6 +2,7 @@ from network import choices
 import subprocess
 import json
 import access_policy
+import auto_login
 import history
 from model import CONFIG
 
@@ -57,18 +58,29 @@ class Preferences:
         self.auto = Gtk.Switch()
         self.saved_auto = None
         main.add(row("Start server at login", self.auto))
+        cfg = settings()
+        self.boot = Gtk.Switch()
+        self.saved_boot = self.boot_login(cfg)
+        self.boot.set_active(self.saved_boot)
+        self.boot.set_sensitive(self.saved_boot or bool(cfg.get("locked_desktop")))
+        main.add(row("Connect after a restart without logging in here", self.boot))
+        main.add(
+            label(
+                "Needs lock screen sharing. Ubuntu logs this account in at boot, then RD Web locks the screen. The desktop can be seen and used on site for a few seconds before it locks.",
+                "dim-label",
+            )
+        )
         logs = Gtk.Button(label="Recent connections…")
         logs.connect("clicked", self.show_history)
         main.add(logs)
         main.add(Gtk.Separator())
-        cfg = settings()
         self.saved_port = cfg["port"]
         self.saved_addresses = set(cfg["addresses"])
         self.port = Gtk.Entry(width_chars=7, input_purpose=Gtk.InputPurpose.DIGITS)
         self.port.set_text(str(self.saved_port))
         main.add(row("HTTPS port", self.port))
         main.add(
-            label("Changing the port or addresses requires administrator authentication.", "dim-label")
+            label("Changing the port, addresses or automatic login requires administrator authentication.", "dim-label")
         )
         access = tab("Sign-in & Network")
         access.add(label("Ubuntu account  ·  " + cfg["owner"]))
@@ -148,10 +160,17 @@ class Preferences:
         box.add(self.feedback)
         self.refresh()
         self.auto.connect("notify::active", self.changed)
+        self.boot.connect("notify::active", self.changed)
         self.port.connect("changed", self.changed)
         for check in self.options.values():
             check.connect("toggled", self.changed)
         self.changed()
+
+    def boot_login(self, cfg):
+        try:
+            return auto_login.current(auto_login.load()) == cfg["owner"]
+        except OSError:
+            return False
 
     def show_history(self, _):
         dialog = Gtk.Dialog(
@@ -326,6 +345,7 @@ class Preferences:
             self.port.get_text().strip() != str(self.saved_port)
             or self.selected() != self.saved_addresses
             or self.rules() != self.saved_policy
+            or self.boot.get_active() != self.saved_boot
             or (
                 self.saved_auto is not None
                 and self.auto.get_active() != self.saved_auto
@@ -346,7 +366,7 @@ class Preferences:
         except OSError:
             pass
         error(
-            "Could not apply changes. Check administrator authentication and the port or addresses.",
+            "Could not apply changes. Check administrator authentication, the port or addresses, and whether another user already logs in automatically.",
             self.dialog,
         )
         return False
@@ -403,12 +423,22 @@ class Preferences:
                 and not self.saved_policy["clientCertificate"]
             ):
                 summary.append("Devices without a certificate will not even see the sign-in page.")
+        restart = len(args) > 1
+        boot = self.boot.get_active()
+        if boot != self.saved_boot:
+            args.extend(["--auto-login", "on" if boot else "off"])
+            summary.append("Automatic login at boot  ·  " + ("On" if boot else "Off"))
+            if boot:
+                summary.append(
+                    "The desktop can be seen and used on site for a few seconds after each restart, until RD Web locks it. Apps may ask for the keyring password."
+                )
         if len(args) > 1:
             if self.saved_auto is not None and auto != self.saved_auto:
                 summary.append("Start at login  ·  " + ("On" if auto else "Off"))
-            summary.append(
-                "\nThe running server will restart. When the connection ends, this PC will be locked."
-            )
+            if restart:
+                summary.append(
+                    "\nThe running server will restart. When the connection ends, this PC will be locked."
+                )
             if not confirm(
                 "Apply these changes?", "\n".join(summary), "Apply", self.dialog
             ):
@@ -418,6 +448,7 @@ class Preferences:
             self.saved_policy = rules
             self.saved_port = port
             self.saved_addresses = addresses
+            self.saved_boot = boot
         self.port.set_text(str(port))
         if self.saved_auto is not None and auto != self.saved_auto:
             if not service("enable" if auto else "disable", self.dialog):

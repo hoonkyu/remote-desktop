@@ -11,7 +11,7 @@ RD Web lets you use an Ubuntu or macOS desktop from a web browser on another dev
 - enroll a computer and connect to it from a browser,
 - find your way around the source tree.
 
-> **Status:** early preview. The Ubuntu package is version 0.86.2 (`packaging/ubuntu/control`) and the macOS app is version 0.1 (`packaging/macos/Info.plist`). Expect rough edges.
+> **Status:** early preview. The Ubuntu package is version 0.87.0 (`packaging/ubuntu/control`) and the macOS app is version 0.1 (`packaging/macos/Info.plist`). Expect rough edges.
 
 ## What it does
 
@@ -93,6 +93,34 @@ packaging/macos/build.sh     # builds dist/RD Web.app
 4. On another device, open the `https://<address>:24804/` address that setup shows, trust the local CA if asked, and sign in with that Ubuntu account's password.
 
 The `rd-web` command does the same from a terminal. For example, `sudo rd-web enable --user alice --address 192.168.1.20 --protection`. Run `rd-web --help` to see all commands.
+
+#### Connecting after a restart
+
+RD Web shares a desktop that is already logged in. It can't show the Ubuntu login screen, so after a restart you normally have to log in at the computer once before you can connect.
+
+To skip that step, turn on **automatic login**: Ubuntu logs your account in at boot, and RD Web locks the screen before it accepts connections. You then unlock the screen remotely with your Ubuntu password.
+
+```mermaid
+flowchart LR
+    A["Computer starts"] --> B{"Automatic login?"}
+    B -- "Off (default)" --> C["Someone logs in<br/>at the computer"] --> F["RD Web accepts<br/>connections"]
+    B -- "On" --> D["Ubuntu logs in"] --> E["RD Web locks<br/>the screen"] --> F
+```
+
+| Where | How |
+|---|---|
+| RD Web Setup (first time) | Tick **Allow lock screen sharing**, then **Connect after a restart without logging in here** |
+| RD Web Settings (tray icon) | Turn on **Connect after a restart without logging in here**, then **Apply** |
+| Terminal | `sudo rd-web configure --auto-login on` (or `off`) |
+
+Before you turn it on:
+
+- **The desktop is open for a few seconds after each boot.** Someone at the computer can see and use it until the lock appears. In one test on Ubuntu 24.04 with X11, this took about 9 seconds (time from the `rd-web-lock.service` start to its `lock confirmed` message in `journalctl --user -u rd-web-lock.service`). Leave it off if people you don't trust can reach the computer.
+- **Lock screen sharing must be on.** Without it, you couldn't see the lock screen remotely to unlock it.
+- **Apps may ask for your keyring password.** The keyring is where Ubuntu stores saved passwords. It normally opens with the password you type at login, and automatic login skips that.
+- **Only one account can log in automatically.** RD Web stops with an error if another account is already set.
+
+The setting is stored in `/etc/gdm3/custom.conf`, the configuration file of GDM (Ubuntu's login screen). Disabling or removing RD Web takes out only the lines RD Web added. Automatic login that you set up yourself stays on.
 
 ### macOS
 

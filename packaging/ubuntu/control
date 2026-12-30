@@ -1,5 +1,5 @@
 Package: rd-web
-Version: 0.86.2-1
+Version: 0.87.0-1
 Section: net
 Priority: optional
 Architecture: amd64

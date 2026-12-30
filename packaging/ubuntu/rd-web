@@ -17,6 +17,7 @@ sys.path.insert(0, str(app / "tray"))
 from network import available
 
 sys.path.insert(0, str(app))
+import auto_login
 from certificates import issue
 
 conf = Path("/etc/rd-web/settings.json")
@@ -116,7 +117,20 @@ def authorize_display(entry):
         0o440,
     )
 
+def release_auto_login():
+    if auto_login.CONFIG.exists():
+        auto_login.save(auto_login.release(auto_login.load()))
+
+def plan_auto_login(entry, settings, state):
+    text = auto_login.load()
+    if state == "off":
+        return auto_login.turn_off(text, entry.pw_name)
+    if not settings.get("locked_desktop"):
+        raise ValueError("Automatic login needs lock screen sharing (--allow-locked-desktop)")
+    return auto_login.turn_on(text, entry.pw_name)
+
 def disable(entry):
+    release_auto_login()
     display_policy.unlink(missing_ok=True)
     policy.unlink(missing_ok=True)
     as_user(entry, "disable")
@@ -140,6 +154,7 @@ def enable(entry, args):
         "protection": args.protection,
         "locked_desktop": args.allow_locked_desktop,
     }
+    login = plan_auto_login(entry, settings, "on") if args.auto_login else None
     conf.parent.mkdir(exist_ok=True, mode=0o755)
     try:
         issue_certificate(entry, settings)
@@ -156,6 +171,8 @@ def enable(entry, args):
                 0o440,
             )
         as_user(entry, "enable" if args.allow_locked_desktop else "enable-unlocked")
+        if login is not None:
+            auto_login.save(login)
     except BaseException:
         disable(entry)
         raise
@@ -227,6 +244,11 @@ def main():
         action="store_true",
         help="Allow remote screen sharing on the GNOME lock screen for this account",
     )
+    p.add_argument(
+        "--auto-login",
+        action="store_true",
+        help="Log this account in at boot and lock the screen, so RD Web can be reached without an on-site login",
+    )
     for name in (
         "disable",
         "upgrade",
@@ -242,6 +264,11 @@ def main():
     change = sub.add_parser("configure", help="Apply listener settings together")
     change.add_argument("--port", type=int)
     change.add_argument("--policy-json")
+    change.add_argument(
+        "--auto-login",
+        choices=("on", "off"),
+        help="Log the enrolled account in at boot and lock the screen",
+    )
     change.add_argument("--address", action="append")
     args = parser.parse_args()
     if args.action == "status":
@@ -268,9 +295,12 @@ def main():
         if not entry or entry.pw_uid != settings["uid"]:
             display_policy.unlink(missing_ok=True)
             policy.unlink(missing_ok=True)
+            release_auto_login()
             remove_cert()
             conf.unlink()
         elif args.action in ("port", "network", "configure"):
+            state = getattr(args, "auto_login", None)
+            login = plan_auto_login(entry, settings, state) if state else None
             configure(
                 entry,
                 settings,
@@ -278,6 +308,8 @@ def main():
                 getattr(args, "address", None),
                 getattr(args, "policy_json", None),
             )
+            if login is not None:
+                auto_login.save(login)
         elif args.action == "https":
             issue_certificate(entry, settings)
         elif args.action == "dynamic-display":
